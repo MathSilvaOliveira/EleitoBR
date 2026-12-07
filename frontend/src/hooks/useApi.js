@@ -1,7 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import axios from 'axios'
-
-const BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3001'
+import { apiGet } from '../api/cliente'
 
 function toQueryString(params) {
   const qs = new URLSearchParams()
@@ -13,33 +11,32 @@ function toQueryString(params) {
 }
 
 export function useApi(endpoint, params = {}) {
-  const queryString = toQueryString(params)
-  const url         = `${BASE_URL}${endpoint}${queryString}`
+  const chave = `${endpoint}${toQueryString(params)}`
 
   const [state, setState] = useState({
-    url:     null,
+    chave:   null,
     data:    null,
     loading: true,
     error:   null,
   })
 
-  const urlAtualRef = useRef(null)
+  const chaveAtualRef = useRef(null)
 
   useEffect(() => {
-    urlAtualRef.current  = url
-    const controller     = new AbortController()
+    chaveAtualRef.current = chave
+    const controller      = new AbortController()
 
-    axios
-      .get(url, { signal: controller.signal })
-      .then(res => {
-        if (urlAtualRef.current !== url) return
-        setState({ url, data: res.data, loading: false, error: null })
+    apiGet(endpoint, params, { signal: controller.signal })
+      .then(data => {
+        if (chaveAtualRef.current !== chave) return
+        setState({ chave, data, loading: false, error: null })
       })
       .catch(err => {
-        if (axios.isCancel(err) || err.name === 'CanceledError') return
-        if (urlAtualRef.current !== url) return
+        // Cancelamento: axios (real) e fetch (demo) usam nomes diferentes.
+        if (err?.name === 'CanceledError' || err?.name === 'AbortError') return
+        if (chaveAtualRef.current !== chave) return
         setState({
-          url,
+          chave,
           data:    null,
           loading: false,
           error:   err.response?.data?.message ?? err.message,
@@ -47,9 +44,10 @@ export function useApi(endpoint, params = {}) {
       })
 
     return () => controller.abort()
-  }, [url])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chave])
 
-  const loading = state.url !== url || state.loading
+  const loading = state.chave !== chave || state.loading
 
   return { data: state.data, loading, error: state.error }
 }
