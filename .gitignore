@@ -4,3 +4,7 @@ dist/
 .DS_Store
 scripts/venv
 data/
+
+# Exceção: os JSONs congelados do modo demo são versionados (deploy estático).
+!frontend/public/data/
+!frontend/public/data/**

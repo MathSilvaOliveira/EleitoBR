@@ -1,7 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import axios from 'axios'
-
-const BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3001'
+import { apiGet } from '../api/cliente'
 
 function lerId(p, nome) {
   const n = Number(p.get(nome))
@@ -36,9 +34,8 @@ function escreverUrl({ a, b }, metodo) {
 const chave = (idA, idB) => `${idA ?? ''}-${idB ?? ''}`
 
 function buscarMunicipio(id) {
-  return axios
-    .get(`${BASE_URL}/api/municipios`, { params: { municipioId: id } })
-    .then(res => res.data?.[0] ?? null)
+  return apiGet('/api/municipios', { municipioId: id })
+    .then(res => res?.[0] ?? null)
     .catch(() => null)
 }
 
