@@ -185,6 +185,39 @@ curl "http://localhost:3001/api/exterior"
 
 ---
 
+## Modo demo (deploy estático)
+
+Para publicar uma versão de demonstração sem backend nem banco (por exemplo no Vercel), o front pode ler respostas **congeladas** da API a partir de `frontend/public/data/*.json`, em vez de chamar a API REST. Liga-se pela variável `VITE_DEMO=1` em tempo de build; no Vercel isso já vem de `frontend/vercel.json`.
+
+**Municípios disponíveis na demo** (os únicos que funcionam em busca, comparação e drill-down):
+
+| Município | UF |
+|---|---|
+| São Paulo | SP |
+| Campinas | SP |
+| Salvador | BA |
+| Marília | SP |
+
+Qualquer outro município não aparece: a busca só sugere esses quatro e o ranking lista apenas eles.
+
+**Limitações** (os JSONs guardam apenas o agregado nacional e esses quatro municípios):
+
+- Filtrar por **gênero** (fatia do donut) ou por **UF** (barra de estado) muda o rótulo, mas não os números.
+- O exterior (ZZ), a visão por UF e demais municípios não têm dados congelados.
+
+**Regerar os dados da demo** (requer o sistema completo rodando, com o banco carregado):
+
+```bash
+docker compose up        # banco cheio + API em localhost:3001
+node scripts/export-demo-data.js
+```
+
+O script resolve os ids dos municípios pela busca da API e grava os JSONs em `frontend/public/data/`. Para incluir ou trocar municípios, edite a lista `DEMO_MUNICIPIOS` no topo de `scripts/export-demo-data.js` e rode de novo.
+
+**Publicar no Vercel:** importe o repositório, defina **Root Directory = `frontend`** e faça o deploy — `frontend/vercel.json` cuida do resto (build com `VITE_DEMO=1` e rewrite de SPA).
+
+---
+
 ## Procedência dos dados
 
 O TSE republica o perfil do eleitorado ao longo do tempo sob o mesmo endereço, de modo que o nome do arquivo não identifica o recorte: o mesmo link devolve números diferentes conforme o cadastro é atualizado, o que é especialmente frequente em ano eleitoral.
