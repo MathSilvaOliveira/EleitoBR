@@ -1,28 +1,11 @@
-// scripts/export-demo-data.js
-//
-// Passo 2 do deploy com recorte reduzido: congela as respostas REAIS da API
-// em arquivos JSON estáticos, para o front consumir no "modo demo" (passo 3).
-//
-// Pré-requisitos:
-//   1. Node 18+ (usa o fetch global)
-//   2. Sistema completo rodando local: `docker compose up` (banco cheio + API)
-//
-// Uso:
-//   node scripts/export-demo-data.js
-//   (ou) API_URL=http://localhost:3001/api node scripts/export-demo-data.js
-//
-// AJUSTE ANTES DE RODAR (marcado com //  >>> AJUSTE):
-//   - A porta/base da API (API_URL)
-//   - O formato da resposta de /municipios (array? { items: [] }? campo id/municipioId/codigo?)
-//   - A lista de endpoints, caso os nomes das suas rotas sejam diferentes
+// Congela as respostas reais da API em JSONs estáticos, para o front consumir
+// no modo demo (VITE_DEMO=1). Requer o sistema rodando local: `docker compose up`.
+// Uso: node scripts/export-demo-data.js
 
 import { writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 
-//  >>> AJUSTE: base da API (veja a porta no seu docker-compose.yml)
 const API = process.env.API_URL ?? 'http://localhost:3001/api';
-
-//  >>> AJUSTE: onde o front lê os JSON no modo demo
 const OUT = path.resolve('frontend/public/data');
 
 // Municípios do demo. O id é resolvido pela busca, não precisa cravar.
@@ -92,20 +75,13 @@ async function main() {
   // 2) Resolver os IDs dos municípios pelo endpoint de busca
   const municipios = [];
   for (const m of DEMO_MUNICIPIOS) {
-    const res = await getJson(`${API}/municipios?q=${encodeURIComponent(m.nome)}`);
-
-    //  >>> AJUSTE: adeque ao formato real da sua resposta de /municipios.
-    //  Ex.: se vier { items: [...] }, troque `res` por `res.items`.
-    const lista = Array.isArray(res) ? res : (res.items ?? res.data ?? []);
-    const achado =
-      lista.find((x) => (x.uf ?? x.sigla_uf) === m.uf) ?? lista[0];
+    const lista = await getJson(`${API}/municipios?q=${encodeURIComponent(m.nome)}`);
+    const achado = lista.find((x) => x.uf === m.uf) ?? lista[0];
 
     if (!achado) throw new Error(`Município não encontrado na busca: ${m.nome}-${m.uf}`);
 
-    //  >>> AJUSTE: nome do campo de id (id / municipioId / codigo)
-    const id = achado.id ?? achado.municipioId ?? achado.codigo;
-    municipios.push({ nome: m.nome, uf: m.uf, id });
-    console.log('resolvido  ', `${m.nome}-${m.uf}`, '-> id', id);
+    municipios.push({ nome: m.nome, uf: m.uf, id: achado.id });
+    console.log('resolvido  ', `${m.nome}-${m.uf}`, '-> id', achado.id);
   }
 
   // Lista dos municípios do demo, para o seletor do front no modo demo
