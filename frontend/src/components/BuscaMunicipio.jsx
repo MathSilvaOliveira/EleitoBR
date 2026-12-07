@@ -1,7 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import axios from 'axios'
-
-const BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3001'
+import { apiGet } from '../api/cliente'
 
 // `rotulo` é o município já escolhido, exibido no lugar do placeholder.
 export function BuscaMunicipio({
@@ -24,10 +22,8 @@ export function BuscaMunicipio({
         return
       }
       try {
-        const params = new URLSearchParams({ q, limit: 8 })
-        if (uf) params.set('uf', uf)
-        const res = await axios.get(`${BASE_URL}/api/municipios?${params}`)
-        setSugestoes(res.data)
+        const data = await apiGet('/api/municipios', { q, limit: 8, uf: uf || undefined })
+        setSugestoes(data)
         setAberto(true)
       } catch {
         setSugestoes([])

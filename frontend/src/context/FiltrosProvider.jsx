@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import axios from 'axios'
+import { apiGet } from '../api/cliente'
 import { FiltrosContext } from './FiltrosContext'
 import { GENERO_ROTULO } from '../utils/formatos'
 
-const BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3001'
-const GENEROS  = Object.keys(GENERO_ROTULO)
+const GENEROS = Object.keys(GENERO_ROTULO)
 
 /**
  * A seleção vive na querystring para que uma visão específica possa ser
@@ -44,9 +43,8 @@ function escreverUrl({ uf, municipioId, genero }, metodo) {
 }
 
 function buscarMunicipio(id) {
-  return axios
-    .get(`${BASE_URL}/api/municipios`, { params: { municipioId: id } })
-    .then(res => res.data?.[0] ?? null)
+  return apiGet('/api/municipios', { municipioId: id })
+    .then(res => res?.[0] ?? null)
     .catch(() => null)
 }
 
