@@ -51,13 +51,16 @@ async function getDemo(endpoint, params, signal) {
 
   const base = slug(endpoint)
 
-  // Ranking: sem municipioId mostra só os municípios do demo, ordenados aqui.
+  // Ranking: sem municipioId reúne os municípios do demo (a partir dos
+  // arquivos por município, para incluir os que estão fora do top nacional).
   if (ep === 'indicadores/municipios') {
     if (temId(id)) return arquivo(`${base}__mun-${id}`, signal)
 
     const demo = await arquivo('municipios', signal)
-    const ids  = new Set(demo.map(m => String(m.id)))
-    let res = (await arquivo(base, signal)).filter(l => ids.has(String(l.id)))
+    const linhas = await Promise.all(
+      demo.map(m => arquivo(`${base}__mun-${m.id}`, signal).then(a => a[0])),
+    )
+    let res = linhas.filter(Boolean)
 
     if (params.uf) res = res.filter(l => l.uf === params.uf)
 
